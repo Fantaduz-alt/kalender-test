@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Luke 24 test">
+<meta name="format-detection" content="telephone=no">
+<title>Ukruttkartet – testkopi luke 24</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="bord">
+  <div id="ramme">
+    <div id="scene">
+
+      <!-- Modul 3: leilighetskartet. Ferdig tegnet kart, 2048 × 1536 px (spesifikasjonen, kapittel 12). -->
+      <div id="kart" class="lag">
+        <img class="lag-svg" src="assets/leilighet_kart.png" alt="" draggable="false">
+        <div id="fotsporlag" class="lag"></div>
+        <div id="rutenett" class="lag"></div>
+      </div>
+
+      <!-- Modul 2: to kartklaffer som bretter seg ut -->
+      <div id="klaff-v" class="klaff">
+        <div class="side forside-side"><div class="skygge"></div></div>
+        <div class="side bakside"></div>
+      </div>
+      <div id="klaff-h" class="klaff">
+        <div class="side forside-side"><div class="skygge"></div></div>
+        <div class="side bakside"></div>
+      </div>
+
+      <!-- Modul 1: dagens luke-nummer (seglet er knappen) -->
+      <div id="forside-lag" class="lag">
+        <button id="segl" type="button" aria-label="Åpne dagens luke"><span id="segl-tall"></span></button>
+        <div id="melding" role="status"></div>
+        <div id="lagringsvarsel"></div>
+      </div>
+
+      <!-- Rebus (fase 2): vises mellom seglet og kartet når luken har en rebus -->
+      <div id="rebus" class="lag">
+        <div id="rebus-boks">
+          <div id="rebus-nr"></div>
+          <div id="rebus-tekst"></div>
+          <div id="rebus-svar"></div>
+        </div>
+      </div>
+
+      <div id="kart-knapper" class="lag">
+        <!-- Knapperaden sentreres i det tomme feltet nede til venstre på kartet -->
+        <div id="knapperad">
+          <button id="igjen-knapp" type="button" aria-label="Vis fotsporene på nytt">
+            <svg viewBox="-30 -30 60 60" aria-hidden="true">
+              <g fill="#3a2210">
+                <g transform="translate(-9,7) rotate(-10) scale(-0.6,0.6)">
+                  <path d="M1,-21C8,-21 10,-12 9,-5C8,1 5,3 1,3C-4,3 -8,0 -8,-6C-9,-14 -6,-21 1,-21Z"/>
+                  <ellipse cx="0" cy="13" rx="6" ry="7.5"/>
+                </g>
+                <g transform="translate(9,-7) rotate(10) scale(0.6,0.6)">
+                  <path d="M1,-21C8,-21 10,-12 9,-5C8,1 5,3 1,3C-4,3 -8,0 -8,-6C-9,-14 -6,-21 1,-21Z"/>
+                  <ellipse cx="0" cy="13" rx="6" ry="7.5"/>
+                </g>
+              </g>
+            </svg>
+          </button>
+          <button id="mm-knapp" type="button">Mischief Managed</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Skjult testmodus: trykk 5 ganger raskt i øvre venstre hjørne -->
+<div id="hjorne" aria-hidden="true"></div>
+<button id="testmerke" type="button"></button>
+
+<div id="testpanel" role="dialog" aria-label="Testmodus">
+  <div class="tp-topp">
+    <strong>Testmodus</strong>
+    <button class="tk" id="tp-lukk" type="button">Lukk</button>
+  </div>
+  <div id="tp-demo" class="tp-hjelp"></div>
+  <div id="tp-status" class="tp-liste" style="margin-top:8px"></div>
+
+  <div class="tp-gruppe">
+    <div class="tp-tittel">Luke 24 (testkopi)</div>
+    <div id="tp-l24-status" class="tp-hjelp"></div>
+    <div class="rad"><button class="tk" id="tp-l24-start" type="button">Start luke 24 på nytt</button></div>
+    <div class="rad"><button class="tk" id="tp-l24-reload" type="button">Start på nytt og last siden</button></div>
+    <div class="rad"><button class="tk" id="tp-l24-lukk" type="button">Lat som iPaden ble lukket og åpnet</button></div>
+    <div class="rad">
+      <button class="tk" id="tp-l24-mur" type="button">Til muren</button>
+      <button class="tk" id="tp-l24-dor" type="button">Til døra</button>
+      <button class="tk" id="tp-l24-kjeller" type="button">Til kjelleren</button>
+    </div>
+    <div class="tp-hjelp">Hoppene virker når kartet i luke 24 er åpent. Testkopien har egen lagring og påvirker ikke den ekte kalenderen.</div>
+  </div>
+
+  <div class="tp-gruppe">
+    <div class="tp-tittel">Dato</div>
+    <div class="rad"><button class="tk" id="tp-dato-bryter" type="button">Testdato: av</button></div>
+    <div class="rad">
+      <button class="tk" id="tp-dato-minus" type="button" aria-label="Én dag tidligere">−</button>
+      <span class="verdi" id="tp-dato-verdi"></span>
+      <button class="tk" id="tp-dato-pluss" type="button" aria-label="Én dag senere">+</button>
+    </div>
+    <div class="tp-hjelp">Testdatoen glemmes når appen lastes på nytt, så kalenderen kan aldri bli stående på feil dato.</div>
+  </div>
+
+  <div class="tp-gruppe">
+    <div class="tp-tittel">Luken som står for tur (lagres)</div>
+    <div class="rad">
+      <button class="tk" id="tp-luke-minus" type="button" aria-label="Forrige luke">−</button>
+      <span class="verdi" id="tp-luke-verdi"></span>
+      <button class="tk" id="tp-luke-pluss" type="button" aria-label="Neste luke">+</button>
+    </div>
+    <div class="rad"><button class="tk fare" id="tp-nullstill" type="button">Nullstill til luke 1</button></div>
+  </div>
+
+  <div class="tp-gruppe">
+    <div class="tp-tittel">Kart</div>
+    <div class="rad"><button class="tk" id="tp-rutenett" type="button">Rutenett: av</button></div>
+    <div class="tp-hjelp">Med rutenettet på viser kartet dagens rute (S = start, tall = mellompunkt, M = mål). Trykk på kartet for å lese av en koordinat.</div>
+  </div>
+
+  <div class="tp-gruppe">
+    <div class="tp-tittel">Miljøsjekk for denne enheten</div>
+    <div id="tp-miljo" class="tp-liste"></div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<noscript><p style="color:#f3e6cc;padding:2em;font-size:20px">Kalenderen trenger JavaScript for å virke.</p></noscript>
+
+<script src="config.js"></script>
+<script src="jul24.js"></script>
+<script src="luke24.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

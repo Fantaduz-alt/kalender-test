@@ -1,0 +1,761 @@
+/* =====================================================================
+   style.css – pergament-design, layout og CSS 3D-bretteanimasjon
+   ===================================================================== */
+:root {
+  --bord: #24160c;
+  --bord-lys: #3b2516;
+  --panel-bg: #fbf6ea;
+  --panel-tekst: #2a1a0c;
+  --panel-kant: #c7a679;
+  --panel-dempet: #7c6449;
+  --panel-knapp: #f1e4c8;
+  --panel-knapp-aktiv: #e2cfa6;
+  --fare: #a32116;
+  --ok: #2e7d32;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bord: #120a05;
+    --bord-lys: #2a1a0e;
+    --panel-bg: #261c13;
+    --panel-tekst: #f2e5cb;
+    --panel-kant: #6e5236;
+    --panel-dempet: #b9a283;
+    --panel-knapp: #3a2b1d;
+    --panel-knapp-aktiv: #4a3726;
+    --fare: #ff8a7a;
+    --ok: #7fd58a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bord: #120a05;
+  --bord-lys: #2a1a0e;
+  --panel-bg: #261c13;
+  --panel-tekst: #f2e5cb;
+  --panel-kant: #6e5236;
+  --panel-dempet: #b9a283;
+  --panel-knapp: #3a2b1d;
+  --panel-knapp-aktiv: #4a3726;
+  --fare: #ff8a7a;
+  --ok: #7fd58a;
+  color-scheme: dark;
+}
+
+html { height: 100%; margin: 0; scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *:before, *:after { box-sizing: border-box; }
+
+/* Ingen scrolling, strekking eller dobbelttrykk-zoom */
+html, body {
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  margin: 0; padding: 0;
+  background: #24160c;
+  background: var(--bord);
+  color: #3a2210;
+  font-family: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+/* Bordflaten kartet ligger på */
+#bord {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: #24160c;
+  background: radial-gradient(ellipse at 50% 45%, var(--bord-lys) 0%, var(--bord) 70%);
+}
+#ramme { position: relative; width: 100%; height: 100%; }
+
+/* Holdes iPaden på høykant, roteres hele kalenderen 90°, så den alltid vises liggende.
+   app.js setter bredde og høyde. */
+.rotert #bord {
+  right: auto; bottom: auto;
+  left: 100%;
+  -webkit-transform-origin: 0 0;
+  transform-origin: 0 0;
+  -webkit-transform: rotate(90deg);
+  transform: rotate(90deg);
+}
+
+/* Scenen får størrelse fra app.js: fyller skjermen i 4:3. 1em = 1 % av kartets høyde. */
+#scene {
+  position: absolute;
+  left: 0; top: 0; width: 0; height: 0;
+  font-size: 6px;
+  -webkit-perspective: 2400px;
+  perspective: 2400px;
+}
+.lag { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.lag-svg { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; }
+
+/* ---------- Modul 3: leilighetskartet ---------- */
+#kart {
+  z-index: 1;
+  overflow: hidden;
+  background: #e6cf9b;
+  box-shadow: 0 1.6em 4.5em rgba(0,0,0,.55), 0 .3em .8em rgba(0,0,0,.35);
+}
+#fotsporlag { -webkit-transition: opacity .5s; transition: opacity .5s; }
+#fotsporlag.tonet { opacity: 0; }
+
+/* Fotspor: dukker opp ett og ett, og blekner til et svakt spor */
+.spor {
+  opacity: 0;
+  -webkit-animation: sporFram 6s ease-out both;
+  animation: sporFram 6s ease-out both;
+}
+.spor.slutt {
+  -webkit-animation-name: sporStaa;
+  animation-name: sporStaa;
+  -webkit-animation-duration: 1.2s;
+  animation-duration: 1.2s;
+}
+@-webkit-keyframes sporFram { 0% { opacity: 0; } 7% { opacity: .95; } 40% { opacity: .85; } 100% { opacity: .22; } }
+@keyframes sporFram { 0% { opacity: 0; } 7% { opacity: .95; } 40% { opacity: .85; } 100% { opacity: .22; } }
+@-webkit-keyframes sporStaa { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes sporStaa { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 1; } }
+
+/* ---------- Modul 2: kartklaffene (CSS 3D) ---------- */
+.klaff {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  z-index: 2;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  -webkit-transition: -webkit-transform 1.8s cubic-bezier(.5,0,.25,1);
+  transition: transform 1.8s cubic-bezier(.5,0,.25,1);
+}
+#klaff-v { left: 0; -webkit-transform-origin: 0 50%; transform-origin: 0 50%; }
+#klaff-h { right: 0; -webkit-transform-origin: 100% 50%; transform-origin: 100% 50%; }
+.apen #klaff-v { -webkit-transform: rotateY(-180deg); transform: rotateY(-180deg); }
+.apen #klaff-h { -webkit-transform: rotateY(180deg); transform: rotateY(180deg); }
+.klaff.borte { visibility: hidden; }
+
+.side {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  background-repeat: no-repeat;
+  background-size: 200% 100%;  /* hver klaff viser sin halvdel av forsidebildet */
+}
+#klaff-v .forside-side { background-position: 0 0; box-shadow: inset -.5em 0 1em rgba(60,35,10,.22); }
+#klaff-h .forside-side { background-position: 100% 0; box-shadow: inset .5em 0 1em rgba(60,35,10,.22); }
+.bakside {
+  -webkit-transform: rotateY(180deg);
+  transform: rotateY(180deg);
+  background-color: #c9a56c;
+  background-image: linear-gradient(to right, rgba(80,50,20,.28), rgba(80,50,20,0) 30%, rgba(80,50,20,0) 70%, rgba(80,50,20,.28)), radial-gradient(ellipse at center, #dcc08c, #b48a52);
+  background-size: 100% 100%;
+}
+.skygge {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-transition: opacity 1.8s ease-in;
+  transition: opacity 1.8s ease-in;
+}
+#klaff-v .skygge { background: linear-gradient(to right, rgba(40,22,8,0), rgba(40,22,8,.6)); }
+#klaff-h .skygge { background: linear-gradient(to left, rgba(40,22,8,0), rgba(40,22,8,.6)); }
+.apen .skygge { opacity: 1; }
+
+/* ---------- Modul 1: forside med segl ---------- */
+#forside-lag {
+  z-index: 3;
+  pointer-events: none;
+  -webkit-transition: opacity .45s;
+  transition: opacity .45s;
+}
+.segl-skjult #forside-lag { opacity: 0; }
+.segl-skjult #segl { pointer-events: none; }
+
+#segl {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 30em; height: 30em;
+  margin: -15em 0 0 -15em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  color: #f2d7a2;
+  background: #9c1f1a;
+  background: radial-gradient(circle at 38% 32%, #c8443a 0%, #9c1f1a 45%, #6b0f0c 80%, #4f0a08 100%);
+  box-shadow: 0 .7em 1.6em rgba(0,0,0,.45), inset 0 -.7em 1.4em rgba(0,0,0,.35), inset 0 .4em .8em rgba(255,190,160,.18);
+  -webkit-animation: pust 3.2s ease-in-out infinite;
+  animation: pust 3.2s ease-in-out infinite;
+}
+#segl:before {
+  content: "";
+  position: absolute;
+  top: 2.6em; left: 2.6em; right: 2.6em; bottom: 2.6em;
+  border-radius: 50%;
+  border: .35em solid rgba(255,220,170,.28);
+}
+#segl:after {
+  content: "";
+  position: absolute;
+  top: -1.5em; left: -1.5em; right: -1.5em; bottom: -1.5em;
+  border-radius: 50%;
+  box-shadow: 0 0 3.5em 1.2em rgba(255,214,140,.55);
+  pointer-events: none;
+  opacity: 0;
+  -webkit-animation: glod 3.2s ease-in-out infinite;
+  animation: glod 3.2s ease-in-out infinite;
+}
+#segl-tall {
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  font-size: 13em;
+  line-height: 1em;
+  height: 1em;
+  margin-top: -.52em;
+  text-align: center;
+  font-weight: bold;
+  text-shadow: 0 -.03em 0 rgba(0,0,0,.55), 0 .02em 0 rgba(255,220,180,.25);
+}
+#segl.last {
+  cursor: default;
+  color: rgba(240,222,192,.72);
+  background: #6e5640;
+  background: radial-gradient(circle at 38% 32%, #9a8064 0%, #6e5640 60%, #4e3c2b 100%);
+  -webkit-animation: none;
+  animation: none;
+}
+#segl.last:after { display: none; }
+/* Mens «nogood» spilles: seglet slutter å pulsere og gløder jevnt */
+.lytter #segl { -webkit-animation: none; animation: none; }
+.lytter #segl:after { -webkit-animation: none; animation: none; opacity: .9; }
+#segl.ferdig {
+  color: #fff3d6;
+  background: #a37a2a;
+  background: radial-gradient(circle at 38% 32%, #e8c66e 0%, #b38933 55%, #7a5418 100%);
+}
+@-webkit-keyframes pust { 0%, 100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.035); } }
+@keyframes pust { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@-webkit-keyframes glod { 0%, 100% { opacity: .15; } 50% { opacity: .9; } }
+@keyframes glod { 0%, 100% { opacity: .15; } 50% { opacity: .9; } }
+
+#melding {
+  position: absolute;
+  left: 12%; width: 76%;
+  top: 70%;
+  font-size: 3.6em;
+  font-style: italic;
+  line-height: 1.35;
+  text-align: center;
+  color: #3a2210;
+  text-shadow: 0 1px 0 rgba(255,240,210,.5);
+}
+#lagringsvarsel {
+  position: absolute;
+  left: 10%; width: 80%;
+  bottom: 6%;
+  font-size: 2.3em;
+  font-style: italic;
+  line-height: 1.35;
+  text-align: center;
+  color: #7a2512;
+}
+
+/* ---------- Luke 24: julaften (jul24.js tegner lagene) ---------- */
+/* Rammen ligger over klaffene og kartet, så den står fast både på forsiden og rundt det åpne kartet */
+#julramme { z-index: 3; pointer-events: none; display: none; }
+#julpynt { display: none; }
+.jul24 #julramme, .jul24 #julpynt { display: block; }
+/* Tallet 24 i gullskrift */
+.jul24 #segl-tall {
+  color: #f1cf6e;
+  background: linear-gradient(to bottom, #fff4c2 0%, #f3d27a 30%, #d6a53c 55%, #a8761f 78%, #f0cf75 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: .012em #5a3a0c;
+  text-shadow: none;
+}
+.jul24 #segl.last #segl-tall { opacity: .75; }
+
+/* Luke 24, forsiden: fotspor som går over fra menneske til varulv (jul24.js).
+   Hvert avtrykk dukker opp, blir stående en stund og blekner, så sporet ser ut til å gå. */
+#julspor { display: none; pointer-events: none; }
+.jul24 #julspor { display: block; }
+#julspor svg { width: 100%; height: 100%; display: block; }
+#julspor .fs {
+  opacity: 0;
+  -webkit-animation: fs-gaa 11s linear infinite;
+  animation: fs-gaa 11s linear infinite;
+}
+@-webkit-keyframes fs-gaa { 0% { opacity: 0; } 2% { opacity: .62; } 55% { opacity: .62; } 68% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes fs-gaa { 0% { opacity: 0; } 2% { opacity: .62; } 55% { opacity: .62; } 68% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #julspor .fs { -webkit-animation: none; animation: none; opacity: .55; }
+}
+
+/* Riktig svar på luke 24 lyser i julefarger: grønt med rød kant */
+.jul24 .rebus-knapp.riktig {
+  color: #fff8e6;
+  background: #1d6b3c;
+  background: radial-gradient(circle at 40% 35%, #4fae74 0%, #1d6b3c 60%, #0f4424 100%);
+  border-color: #b81a1a;
+  box-shadow: 0 0 0 .12em #b81a1a, 0 0 1.2em .2em rgba(212,42,38,.55);
+}
+.jul24 #rebus-nr { color: #9c1f1a; }
+
+/* ---------- Rebus (fase 2) ---------- */
+#rebus {
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-transition: opacity .45s;
+  transition: opacity .45s;
+}
+.rebus-vis #rebus { opacity: 1; pointer-events: auto; }
+#rebus-boks {
+  position: absolute;
+  left: 13%; width: 74%;
+  top: 34%;
+  text-align: center;
+}
+#rebus-nr {
+  font-size: 2.6em;
+  font-variant: small-caps;
+  letter-spacing: .08em;
+  color: #7a4e22;
+  margin-bottom: .4em;
+}
+#rebus-nr:empty { display: none; }
+#rebus-tekst {
+  font-size: 4.2em;
+  font-style: italic;
+  line-height: 1.3;
+  color: #3a2210;
+  text-shadow: 0 1px 0 rgba(255,240,210,.5);
+  margin-bottom: .5em;
+}
+#rebus-svar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.rebus-knapp {
+  min-height: 44px;
+  min-width: 46%;
+  max-width: 100%;
+  margin-top: .4em;
+  padding: .35em 1.1em .4em;
+  font-family: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: 3.7em;
+  line-height: 1.25;
+  color: #3a2210;
+  background: rgba(243,228,190,.93);
+  border: 2px solid #3a2210;
+  border-radius: .3em;
+  box-shadow: 0 .1em .3em rgba(40,20,5,.3);
+  -webkit-transition: opacity .4s;
+  transition: opacity .4s;
+}
+.rebus-knapp:active { background: rgba(222,200,150,.98); }
+.rebus-knapp.feil { opacity: .3; }
+.rebus-knapp.riktig {
+  color: #3a2210;
+  background: #d9b45a;
+  background: radial-gradient(circle at 40% 35%, #f4dc8c 0%, #d9b45a 60%, #b38933 100%);
+  -webkit-animation: riktig .9s ease-out;
+  animation: riktig .9s ease-out;
+}
+@-webkit-keyframes riktig { 0% { -webkit-transform: scale(1); } 40% { -webkit-transform: scale(1.07); } 100% { -webkit-transform: scale(1); } }
+@keyframes riktig { 0% { transform: scale(1); } 40% { transform: scale(1.07); } 100% { transform: scale(1); } }
+
+/* ---------- Knapper på det åpne kartet ---------- */
+#kart-knapper {
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-transition: opacity .6s;
+  transition: opacity .6s;
+}
+#kart-knapper button { pointer-events: none; }
+.kart-aktiv #kart-knapper { opacity: 1; }
+.kart-aktiv #kart-knapper button { pointer-events: auto; }
+
+/* Knappene ligger i det tomme feltet nede til venstre, utenfor leiligheten, så de ikke dekker kartet */
+/* Midt i det tomme feltet nede til venstre (x 10–855, y 1210–1525 av 2048 × 1536) */
+#knapperad {
+  position: absolute;
+  left: 21.1%;
+  top: 89%;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+#mm-knapp {
+  min-height: 44px;
+  min-width: 44px;
+  padding: .12em .9em .2em;
+  white-space: nowrap;
+  font-family: "Snell Roundhand", "Apple Chancery", "Monotype Corsiva", Palatino, Georgia, serif;
+  font-size: 4em;
+  font-weight: bold;
+  color: #3a2210;
+  background: rgba(243,228,190,.95);
+  border: 2px solid #3a2210;
+  border-radius: .25em;
+  box-shadow: 0 .1em .35em rgba(40,20,5,.35), inset 0 0 0 .1em rgba(243,228,190,1), inset 0 0 0 .14em rgba(58,34,16,.45);
+}
+#mm-knapp:active { background: rgba(222,200,150,.98); }
+#igjen-knapp {
+  -webkit-flex: none;
+  flex: none;
+  margin-right: 1.4em;
+  width: 7em; height: 7em;
+  min-width: 44px; min-height: 44px;
+  padding: 0;
+  border: 2px solid #3a2210;
+  border-radius: 50%;
+  background: rgba(243,228,190,.95);
+}
+#igjen-knapp:active { background: rgba(222,200,150,.98); }
+#igjen-knapp svg { display: block; width: 62%; height: 62%; margin: 0 auto; }
+
+/* ---------- Testmodus ---------- */
+#hjorne {
+  position: fixed;
+  top: 0; top: env(safe-area-inset-top, 0px);
+  left: 0; left: env(safe-area-inset-left, 0px);
+  width: 70px; height: 70px;
+  z-index: 16;
+}
+#testmerke {
+  display: none;
+  position: fixed;
+  top: 10px; top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  z-index: 15;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: #b3261e;
+  color: #fff;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4);
+}
+#testmerke.vis { display: block; }
+
+#testpanel {
+  display: none;
+  position: fixed;
+  z-index: 20;
+  top: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px);
+  right: 12px; right: calc(env(safe-area-inset-right, 0px) + 12px);
+  width: 360px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px 16px;
+  background: #fbf6ea;
+  background: var(--panel-bg);
+  color: var(--panel-tekst);
+  border: 1px solid var(--panel-kant);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#testpanel.vis { display: block; }
+.tp-topp { display: flex; align-items: center; justify-content: space-between; }
+.tp-topp strong { font-size: 18px; }
+.tp-gruppe { border-top: 1px solid var(--panel-kant); padding-top: 10px; margin-top: 10px; }
+.tp-tittel { font-weight: 600; margin-bottom: 4px; }
+.rad { display: flex; align-items: center; margin: 6px 0; }
+.rad > * + * { margin-left: 8px; }
+.tk {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--panel-kant);
+  border-radius: 10px;
+  background: var(--panel-knapp);
+  color: var(--panel-tekst);
+  font-family: inherit;
+  font-size: 16px;
+}
+.tk:active { background: var(--panel-knapp-aktiv); }
+.tk.pa { background: #2e6b3a; border-color: #2e6b3a; color: #fff; }
+.tk.fare { color: var(--fare); border-color: var(--fare); }
+.verdi { min-width: 130px; text-align: center; font-weight: 600; }
+.tp-liste div { margin: 2px 0; }
+.tp-hjelp { color: var(--panel-dempet); font-size: 13px; margin-top: 6px; }
+.ok { color: var(--ok); }
+.ikke { color: var(--fare); }
+
+#toast {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(20,12,6,.9);
+  color: #f3e6cc;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-transition: opacity .3s;
+  transition: opacity .3s;
+}
+#toast.vis { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  #segl, #segl:after { -webkit-animation: none; animation: none; }
+}
+
+/* =====================================================================
+   Luke 24: gangen etter rebusen (luke24.js)
+   ===================================================================== */
+#l24-kartlag { z-index: 4; pointer-events: none; display: none; }
+#l24-kartlag.vis { display: block; }
+#l24-kartlag.dekket { display: none; }
+#l24-kartlag button { pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+
+/* Trykkflate over muren langs ytterveggen i Inngangshallen (x 578–898, y 1163–1211 av 2048 × 1536),
+   litt høyere enn muren så den er lett å treffe */
+#l24-mur-knapp {
+  position: absolute;
+  left: 28.2%; top: 74.6%;
+  width: 15.6%; height: 5.6%;
+  padding: 0; border: 0; border-radius: .4em;
+  background: transparent;
+}
+.mur-klar #l24-mur-knapp {
+  -webkit-animation: l24-puls 2.2s ease-in-out infinite;
+  animation: l24-puls 2.2s ease-in-out infinite;
+}
+@-webkit-keyframes l24-puls { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,214,110,0); } 50% { box-shadow: 0 0 1.2em .5em rgba(255,214,110,.75); } }
+@keyframes l24-puls { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,214,110,0); } 50% { box-shadow: 0 0 1.2em .5em rgba(255,214,110,.75); } }
+.rist {
+  -webkit-animation: l24-rist .4s ease-in-out;
+  animation: l24-rist .4s ease-in-out;
+}
+@-webkit-keyframes l24-rist { 0%, 100% { -webkit-transform: translateX(0); } 25% { -webkit-transform: translateX(-4%); } 75% { -webkit-transform: translateX(4%); } }
+@keyframes l24-rist { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4%); } 75% { transform: translateX(4%); } }
+
+/* Avspillingsknappen i det tomme feltet nede til venstre */
+#l24-spill {
+  display: none;
+  position: absolute;
+  left: 21.1%; top: 89%;
+  width: 11em; height: 11em;
+  margin: -5.5em 0 0 -5.5em;
+  min-width: 44px; min-height: 44px;
+  padding: 0;
+  border: 3px solid #3a2210;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f4dc8c 0%, #d9b45a 60%, #b38933 100%);
+}
+#l24-spill.vis { display: block; }
+#l24-spill svg { display: block; width: 60%; height: 60%; margin: 0 auto; }
+#l24-spill.gloder {
+  -webkit-animation: l24-puls 1.6s ease-in-out infinite;
+  animation: l24-puls 1.6s ease-in-out infinite;
+}
+#l24-spill.spiller { opacity: .55; }
+/* «Jeg fant neste steg» står til høyre for avspillingsknappen, som flyttes litt til venstre */
+.medaljong #l24-spill { left: 9%; }
+#l24-fant {
+  display: none;
+  position: absolute;
+  left: 27%; top: 89%;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 3.6em;
+}
+#l24-fant.vis { display: block; }
+#l24-fant.halv { box-shadow: 0 0 1.4em .5em rgba(255,214,110,.9); }
+
+/* Fullskjerm: muren, dørbildet og kjellerkartet. Under julerammen (z-index 3). */
+#l24-fullskjerm { z-index: 2; display: none; overflow: hidden; }
+#l24-dor { background: #120c07; }
+#l24-fullskjerm.vis { display: block; }
+#l24-fullskjerm.lukker { opacity: 0; -webkit-transition: opacity .4s; transition: opacity .4s; }
+#l24-dor, #l24-kjeller, #l24-mur { display: none; }
+#l24-dor.vis, #l24-kjeller.vis, #l24-mur.vis { display: block; }
+
+/* Muren zoomer inn fra døra på kartet */
+#l24-mur {
+  background: transparent;
+  -webkit-transform-origin: 36% 77.3%;
+  transform-origin: 36% 77.3%;
+  -webkit-transform: scale(.16);
+  transform: scale(.16);
+  opacity: 0;
+  -webkit-transition: -webkit-transform 1.1s ease-in-out, opacity .5s;
+  transition: transform 1.1s ease-in-out, opacity .5s;
+}
+#l24-mur.vis { -webkit-transform: none; transform: none; opacity: 1; }
+#l24-mur.vis.borte { opacity: 0; pointer-events: none; -webkit-transition: opacity .9s; transition: opacity .9s; }
+.l24-stein {
+  position: absolute;
+  box-sizing: border-box;
+  border: .35em solid #6e675c;
+  border-radius: .7em;
+  background: #9c4a2e;
+  box-shadow: inset .4em .4em .8em rgba(255,220,180,.18), inset -.5em -.6em 1em rgba(40,10,0,.35);
+  -webkit-tap-highlight-color: transparent;
+}
+.l24-stein.t1 { background: #8e3b26; }
+.l24-stein.t2 { background: #a85a38; }
+.l24-stein.t3 { background: #7a3220; }
+.l24-stein.t4 { background: #94503a; }
+.apner .l24-stein {
+  -webkit-transition: -webkit-transform .9s ease-in, opacity .9s ease-in;
+  transition: transform .9s ease-in, opacity .9s ease-in;
+}
+.l24-stein.trykket { background: #d9b45a; box-shadow: 0 0 2em .6em rgba(255,214,110,.8); }
+.l24-stein.hint { box-shadow: inset 0 0 2em rgba(255,214,110,.55); }
+#l24-dunk { position: absolute; left: 2%; bottom: 0; width: 13%; height: 21%; pointer-events: none; }
+#l24-dunk svg { display: block; width: 100%; height: 100%; }
+#l24-dunk.gloder {
+  -webkit-animation: l24-puls 1.8s ease-in-out infinite;
+  animation: l24-puls 1.8s ease-in-out infinite;
+  border-radius: 1em;
+}
+
+/* Dørbildet og knappen ned til kjelleren */
+#l24-dor { -webkit-transition: -webkit-transform 1.2s ease-in-out; transition: transform 1.2s ease-in-out; }
+#l24-dor.opp { -webkit-transform: translateY(-100%); transform: translateY(-100%); }
+#l24-dorbilde img { object-fit: cover; }
+/* Dørbildene er stående (802 × 1342) og står midt på skjermen i full høyde */
+#l24-dorbilde img.l24-dorfase {
+  position: absolute;
+  top: 0; left: 50%;
+  height: 100%; width: auto;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  box-shadow: 0 0 3em 1em rgba(0,0,0,.6);
+  -webkit-transition: opacity 1.1s ease-in-out;
+  transition: opacity 1.1s ease-in-out;
+}
+#l24-dorbilde img.halvapen, #l24-dorbilde img.apen { opacity: 0; }
+#l24-dor.halvapen #l24-dorbilde img.halvapen { opacity: 1; }
+#l24-dor.apen #l24-dorbilde img.apen { opacity: 1; }
+.l24-gull, #l24-mm {
+  min-height: 44px;
+  padding: .15em .9em .25em;
+  font-family: "Snell Roundhand", "Apple Chancery", "Monotype Corsiva", Palatino, Georgia, serif;
+  font-size: 4.4em;
+  font-weight: bold;
+  color: #3a2210;
+  border: 2px solid #3a2210;
+  border-radius: .25em;
+  background: radial-gradient(circle at 40% 35%, #f4dc8c 0%, #d9b45a 60%, #b38933 100%);
+  box-shadow: 0 .1em .5em rgba(0,0,0,.5);
+}
+#l24-ned {
+  position: absolute;
+  left: 50%; bottom: 7%;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-transition: opacity .8s;
+  transition: opacity .8s;
+}
+#l24-dor.klar #l24-ned { opacity: 1; pointer-events: auto; }
+/* Nissen fra Flirgott: til venstre for døra, hånden peker mot døråpningen.
+   Juster left/bottom/height når Eriks dørbilde er på plass. */
+#l24-gnom {
+  position: absolute;
+  left: 4%; bottom: 3%;
+  height: 62.5%; width: auto;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#l24-dor.vis #l24-gnom {
+  -webkit-animation: l24-gnom-inn 1s .4s both;
+  animation: l24-gnom-inn 1s .4s both;
+}
+@-webkit-keyframes l24-gnom-inn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes l24-gnom-inn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #l24-dor.vis #l24-gnom { -webkit-animation: none; animation: none; }
+}
+
+/* Kjellerkartet kommer nedenfra */
+#l24-kjeller { -webkit-transition: -webkit-transform 1.2s ease-in-out; transition: transform 1.2s ease-in-out; }
+#l24-kjeller.under { -webkit-transform: translateY(100%); transform: translateY(100%); -webkit-transition: none; transition: none; }
+/* Knappene i det tomme feltet til venstre på kjellerkartet, over tegnforklaringen */
+#l24-knapperad {
+  position: absolute;
+  left: 26%; top: 66%;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-transition: opacity .8s;
+  transition: opacity .8s;
+}
+#l24-kjeller.ferdig #l24-knapperad { opacity: 1; pointer-events: auto; }
+#l24-mm { font-size: 4em; background: rgba(243,228,190,.95); }
+#l24-igjen {
+  -webkit-flex: none; flex: none;
+  margin-right: 1.4em;
+  width: 7em; height: 7em;
+  min-width: 44px; min-height: 44px;
+  padding: 0;
+  border: 2px solid #3a2210;
+  border-radius: 50%;
+  background: rgba(243,228,190,.95);
+}
+#l24-igjen svg { display: block; width: 62%; height: 62%; margin: 0 auto; }
+
+/* Under luke 24 styres knappene av luke24.js, så de vanlige på kartet skjules */
+.jul24 #kart-knapper { display: none; }
