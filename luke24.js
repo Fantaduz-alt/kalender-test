@@ -38,10 +38,13 @@
   // Muren i fullskjerm: 10 rader × 7 steiner, annenhver rad forskjøvet
   var RADER = 10, KOLONNER = 7;
   var STEIN_B = 100 / KOLONNER, STEIN_H = 100 / RADER;
-  // Søppeldunken står foran nederste venstre hjørne. «Tre opp, to bortover» fra dunken.
-  var DUNK_SENTER = 8.5;                 // prosent fra venstre
-  var MAAL_X = DUNK_SENTER + 2 * STEIN_B; // to steiner bortover
-  var MAAL_RADER = [4, 5];               // rad 5 = tre opp fra toppen av dunken (rad 4 godtas også)
+  // En svak heksegryte er tonet inn i steinen nede til venstre (rad 8, første stein).
+  // «Tre opp, to bortover» fra den. Annenhver rad er forskjøvet, så tre opp havner mellom
+  // to steiner: derfor godtas begge steinene i rad 5 og steinen rett over i rad 4.
+  var GRYTE_RAD = 8;
+  var GRYTE_SENTER = STEIN_B / 2;          // prosent fra venstre
+  var MAAL_X = GRYTE_SENTER + 2 * STEIN_B; // to steiner bortover
+  var MAAL_RADER = [4, 5];
 
   var U = null, steg = 'kart', el = {}, tidtakere = [], murApen = false, feilTrykk = 0, skjultMens = false;
 
@@ -212,15 +215,19 @@
         el.steiner.push(stein);
       }
     }
-    // Søppeldunken, som bak Den lekke heksekjelen
-    el.dunk = lagDiv('l24-dunk');
-    el.dunk.innerHTML = '<svg viewBox="0 0 120 160" preserveAspectRatio="none" aria-hidden="true">' +
-      '<ellipse cx="60" cy="152" rx="56" ry="8" fill="#000" opacity=".35"/>' +
-      '<path d="M14,34L22,150H98L106,34Z" fill="#5b6066" stroke="#23262a" stroke-width="3"/>' +
-      '<path d="M34,40L38,146M60,40V146M86,40L82,146" stroke="#3b4045" stroke-width="5"/>' +
-      '<path d="M6,22H114V36H6Z" fill="#6c7279" stroke="#23262a" stroke-width="3"/>' +
-      '<path d="M46,22C46,8 74,8 74,22" fill="none" stroke="#23262a" stroke-width="5"/></svg>';
-    el.mur.appendChild(el.dunk);
+    // Heksegryta, svakt tonet inn i steinen man teller fra
+    el.gryte = null;
+    el.steiner.forEach(function (t) { if (t.rad === GRYTE_RAD && Math.abs(t.cx - GRYTE_SENTER) < 1) { el.gryte = t; } });
+    if (el.gryte) {
+      klasse(el.gryte, 'l24-gryte', true);
+      el.gryte.innerHTML = '<svg viewBox="0 0 200 110" aria-hidden="true"><g fill="#f3d9a0" stroke="#4a1f0c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">' +
+        '<path d="M74,88L66,104L72,104L80,92Z"/><path d="M126,88L134,104L128,104L120,92Z"/><path d="M97,92L97,106L103,106L103,92Z"/>' +
+        '<path d="M62,46C56,60 58,78 72,88C86,96 114,96 128,88C142,78 144,60 138,46Z"/>' +
+        '<ellipse cx="100" cy="46" rx="44" ry="9"/><ellipse cx="100" cy="46" rx="36" ry="5" fill="#d9b36a"/>' +
+        '<path d="M62,52C54,50 50,56 54,62M138,52C146,50 150,56 146,62" fill="none" stroke-width="3"/>' +
+        '<circle cx="88" cy="38" r="5"/><circle cx="104" cy="34" r="6.5"/><circle cx="116" cy="40" r="4"/><circle cx="96" cy="26" r="3"/>' +
+        '<path d="M92,20C86,14 94,10 90,4M108,22C114,16 106,12 112,6" fill="none"/></g></svg>';
+    }
   }
 
   /* ---------- Tegninger ---------- */
@@ -324,7 +331,7 @@
       klasse(s, 'trykket', false);
       klasse(s, 'hint', false);
     });
-    klasse(el.dunk, 'gloder', false);
+    if (el.gryte) { klasse(el.gryte, 'gloder', false); }
     klasse(el.mur, 'apner', false);
     klasse(el.mur, 'borte', false);
     klasse(el.dor, 'klar', false);
@@ -354,7 +361,7 @@
       klasse(s, 'rist', false);
       void s.offsetWidth;
       klasse(s, 'rist', true);
-      if (feilTrykk >= 4) { klasse(el.dunk, 'gloder', true); }          // tell fra dunken
+      if (feilTrykk >= 4 && el.gryte) { klasse(el.gryte, 'gloder', true); }  // tell fra heksegryta
       if (feilTrykk >= 9) {                                              // vis steinen svakt
         el.steiner.forEach(function (t) { if (erMaalstein(t) && t.rad === MAAL_RADER[1]) { klasse(t, 'hint', true); } });
       }

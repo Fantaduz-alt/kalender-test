@@ -8,7 +8,7 @@
    ===================================================================== */
 // Testkopien har eget navn på lageret, så den aldri sletter den ekte kalenderens lager
 var PREFIKS = 'ukrutt-test24-';
-var CACHE = PREFIKS + 'v9';
+var CACHE = PREFIKS + 'v12';
 var FILER = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'jul24.js', 'luke24.js', 'assets/leilighet_kart.png', 'assets/husnisse.png', 'assets/mischief.mp3', 'assets/nogood.mp3',
   'assets/lies.mp3', 'assets/brilliant.mp3', 'assets/kjellerkart.jpg', 'assets/dor_bakgrunn.jpg', 'assets/dor_lukket.jpg', 'assets/dor_halvapen.jpg', 'assets/dor_apen.jpg', 'assets/nisse.mp3',
   'assets/gnom.webp'];

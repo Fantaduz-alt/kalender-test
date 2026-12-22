@@ -656,13 +656,14 @@ button {
 }
 .l24-stein.trykket { background: #d9b45a; box-shadow: 0 0 2em .6em rgba(255,214,110,.8); }
 .l24-stein.hint { box-shadow: inset 0 0 2em rgba(255,214,110,.55); }
-#l24-dunk { position: absolute; left: 2%; bottom: 0; width: 13%; height: 21%; pointer-events: none; }
-#l24-dunk svg { display: block; width: 100%; height: 100%; }
-#l24-dunk.gloder {
+/* Heksegryta er svakt tonet inn i steinen man teller fra */
+.l24-gryte svg { position: absolute; left: 24%; top: 10%; width: 72%; height: 80%; opacity: .3; pointer-events: none; }
+.l24-gryte.gloder {
+  z-index: 2;
   -webkit-animation: l24-puls 1.8s ease-in-out infinite;
   animation: l24-puls 1.8s ease-in-out infinite;
-  border-radius: 1em;
 }
+.l24-gryte.gloder svg { opacity: .55; }
 
 /* Dørbildet og knappen ned til kjelleren */
 #l24-dor { -webkit-transition: -webkit-transform 1.2s ease-in-out; transition: transform 1.2s ease-in-out; }
